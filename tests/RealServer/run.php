@@ -84,7 +84,7 @@ function rawRead($socket, int $length): ?string {
 	$data = "";
 
 	while (strlen($data) < $length) {
-		$chunk = fread($socket, $length - strlen($data));
+		$chunk = @fread($socket, $length - strlen($data));
 
 		if ($chunk === false || $chunk === "") {
 			return null;
@@ -118,20 +118,34 @@ function rawReadPacket($socket): ?array {
 }
 
 /**
+ * Connects and authenticates. Minecraft 1.15 and older start the thread of a
+ * new RCON connection before they mark it as running, and the thread closes
+ * the connection when it sees that it is not running. On a busy machine this
+ * happens now and then, so a connection that closes before the
+ * authentication reply is tried again.
+ *
  * @return resource
  */
 function rawConnect(int $port) {
-	$socket = @fsockopen(HOST, $port, $errorCode, $errorMessage, 3);
+	for ($attempt = 1; $attempt <= 5; $attempt++) {
+		$socket = @fsockopen(HOST, $port, $errorCode, $errorMessage, 3);
 
-	if ($socket === false) {
-		throw new RuntimeException("Cannot connect to the server: $errorMessage");
+		if ($socket === false) {
+			throw new RuntimeException("Cannot connect to the server: $errorMessage");
+		}
+
+		stream_set_timeout($socket, 3);
+		@fwrite($socket, rawPacket(1, 3, PASSWORD));
+
+		if (rawReadPacket($socket) !== null) {
+			return $socket;
+		}
+
+		fclose($socket);
+		echo "The server closed a new connection before the authentication reply. Trying again.\n";
 	}
 
-	stream_set_timeout($socket, 3);
-	fwrite($socket, rawPacket(1, 3, PASSWORD));
-	rawReadPacket($socket);
-
-	return $socket;
+	throw new RuntimeException("The server closed 5 new connections before the authentication reply");
 }
 
 /**
@@ -268,13 +282,17 @@ function runCases(int $port, string $profile, int $iterations): int {
 		$note = "";
 
 		for ($i = 0; $i < $iterations; $i++) {
+			$step = "connect";
+
 			try {
 				if (!$rcon->isConnected()) {
 					$rcon->disconnect();
 					$rcon->connect();
 				}
 
+				$step = "command";
 				$output = $rcon->sendCommand($command);
+				$step = "list";
 				$next = $rcon->sendCommand("list");
 
 				if ($output !== $expected["output"]) {
@@ -286,7 +304,7 @@ function runCases(int $port, string $profile, int $iterations): int {
 				}
 			} catch (Throwable $e) {
 				$failed++;
-				$note = get_class($e) . ": " . $e->getMessage();
+				$note = "$step: " . get_class($e) . ": " . $e->getMessage();
 				$rcon->disconnect();
 			}
 		}
