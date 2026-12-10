@@ -1,0 +1,74 @@
+name: real server tests
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - '.github/workflows/real-server.yml'
+      - 'src/**'
+      - 'tests/RealServer/**'
+      - 'composer.json'
+      - 'composer.lock'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - '.github/workflows/real-server.yml'
+      - 'src/**'
+      - 'tests/RealServer/**'
+      - 'composer.json'
+      - 'composer.lock'
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  minecraft:
+
+    name: Minecraft ${{ matrix.version }}
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [ '1.6.4', '1.7.10', '1.8.9', '1.9.4', '1.12.2', '1.13.2', '1.14.4', '1.15.2', '1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.6', '1.21.11', '26.1.2', '26.4', 'latest' ]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.5
+          ini-values: error_reporting=E_ALL
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Install dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --ansi
+
+      - name: Run tests against a real server
+        run: >-
+          composer test:real-server --
+          --accept-eula
+          --java="21:$JAVA_HOME_21_X64/bin/java"
+          --java="25:$JAVA_HOME_25_X64/bin/java"
+          --dir="$RUNNER_TEMP/minecraft"
+          '${{ matrix.version }}'
+
+      - name: Log server output
+        if: failure()
+        run: cat "$RUNNER_TEMP"/minecraft/*/server.log

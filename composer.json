@@ -33,6 +33,10 @@
 	},
 	"scripts": {
 		"test": "pest",
+		"test:real-server": [
+			"Composer\\Config::disableProcessTimeout",
+			"@php tests/RealServer/run.php"
+		],
 		"analyse": "phpstan analyse"
 	},
 	"config": {

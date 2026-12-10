@@ -87,6 +87,14 @@ composer analyse
 
 `composer test` starts a fake RCON server on `127.0.0.1:25575` and stops it when the tests end. If a server already listens on that port, the tests use it. The fake server writes its output to `fake-server.log`.
 
+`composer test:real-server` runs the client against real vanilla Minecraft servers. For each version, it downloads the server jar from Mojang, starts the server on `127.0.0.1:25598`, runs the test cases, and stops the server. It needs Java, and you must accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) with `--accept-eula`. Give the versions after the options. With no version, it tests 16 versions from 1.6.4 to 26.4.
+
+```
+composer test:real-server -- --accept-eula --java=21:/path/to/jdk-21/bin/java --java=25:/path/to/jdk-25/bin/java 1.12.2 latest
+```
+
+Each server runs with the lowest `--java=<major>:<path>` that is the same as or higher than the Java version that the server needs. When no Java matches, the script uses `--java=<path>`, or `java` on the PATH. The other options are at the top of `tests/RealServer/run.php`.
+
 ## See also
 
 [`stilling/snbt-parser`](https://packagist.org/packages/stilling/snbt-parser) reads SNBT into PHP values. Use it to parse the output of commands such as `data get ...`.
