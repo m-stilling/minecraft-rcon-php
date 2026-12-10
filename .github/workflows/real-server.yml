@@ -17,8 +17,6 @@ on:
       - 'tests/RealServer/**'
       - 'composer.json'
       - 'composer.lock'
-  schedule:
-    - cron: '17 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +26,8 @@ jobs:
   minecraft:
 
     name: Minecraft ${{ matrix.version }}
+
+    if: github.server_url == 'https://github.com'
 
     runs-on: ubuntu-latest
 
