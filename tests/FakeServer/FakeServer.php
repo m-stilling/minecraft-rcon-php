@@ -119,11 +119,17 @@ class FakeServer {
 			return;
 		}
 
+		if (preg_match('/^repeat (\d+) (.+)$/s', $req["body"], $matches) === 1) {
+			$this->sendResponse($conn, $req["id"], Rcon::PACKET_TYPE_RESPONSE_VALUE, str_repeat($matches[2], (int) $matches[1]));
+			return;
+		}
+
 		$this->sendResponse($conn, $req["id"], Rcon::PACKET_TYPE_RESPONSE_VALUE, "Unknown command: {$req["body"]}");
 	}
 
 	protected function sendResponse($conn, int $reqId, int $type, string $body = ""): void {
-		$chunks = str_split($body, 100);
+		// Like Minecraft, split the body into parts of at most 4096 characters
+		$chunks = mb_str_split($body, 4096);
 
 		if (count($chunks) === 0) {
 			$chunks[] = "";

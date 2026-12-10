@@ -20,7 +20,7 @@ test("single packet response", function () {
 	$rcon->disconnect();
 });
 
-test("multi packet response", function () {
+test("multi packet response", function (string $text, int $count) {
 	$rcon = new Rcon(
 		"127.0.0.1",
 		25575,
@@ -28,12 +28,18 @@ test("multi packet response", function () {
 		1,
 	);
 	$rcon->connect();
-	$message = str_repeat("hello", 100);
 
-	expect($rcon->sendCommand("echo $message"))->toEqual($message);
+	expect($rcon->sendCommand("repeat $count $text"))->toEqual(str_repeat($text, $count));
+	expect($rcon->sendCommand("echo next"))->toEqual("next");
 
 	$rcon->disconnect();
-});
+})->with([
+	"4096 characters in one packet" => ["a", 4096],
+	"4097 characters in two packets" => ["a", 4097],
+	"10000 characters in three packets" => ["a", 10000],
+	"two-byte characters" => ["ø", 10000],
+	"three-byte characters" => ["€", 10000],
+]);
 
 test("sends many commands in a row", function () {
 	$rcon = new Rcon(
@@ -180,7 +186,7 @@ test("throws and disconnects on an invalid response packet size", function (int 
 
 	expect(fn () => $rcon->sendCommand("invalid-size $size"))->toThrow(PacketException::class, "Invalid response packet size of $size bytes");
 	expect($rcon->isConnected())->toBeFalse();
-})->with([9, 4107]);
+})->with([9, 12299]);
 
 test("stop", function () {
 	$rcon = new Rcon(

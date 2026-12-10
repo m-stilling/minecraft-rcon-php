@@ -22,9 +22,10 @@ class Rcon
 	const int MAX_PACKET_SIZE = 1460;
 
 	// The size field of a response counts id + type + body + two null
-	// terminators. Minecraft splits responses into bodies of at most 4096 bytes.
+	// terminators. Minecraft splits responses into bodies of at most 4096
+	// characters, which is at most 12288 bytes in UTF-8.
 	const int MIN_RESPONSE_SIZE = 10;
-	const int MAX_RESPONSE_SIZE = 4106;
+	const int MAX_RESPONSE_SIZE = 12298;
 
 	public function __construct(
 		protected string $host,

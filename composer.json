@@ -1,7 +1,7 @@
 {
 	"$schema": "https://getcomposer.org/schema.json",
 	"name": "stilling/minecraft-rcon",
-	"description": "Lightweight PHP client for Minecraft RCON with support for multi-packet responses longer than 4096 bytes.",
+	"description": "Lightweight PHP client for Minecraft RCON with support for multi-packet responses longer than 4096 characters.",
 	"keywords": ["minecraft", "rcon", "rcon client", "minecraft server", "source rcon", "remote console", "multi-packet", "large responses"],
 	"homepage": "https://github.com/m-stilling/minecraft-rcon-php",
 	"license": "MIT",
