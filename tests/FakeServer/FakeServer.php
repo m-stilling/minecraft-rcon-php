@@ -27,15 +27,20 @@ class FakeServer {
 			echo "Client connected\n";
 
 			while (!feof($conn)) {
-				$sizeData = fread($conn, 4);
-				if (strlen($sizeData) < 4) break;
+				// Like Minecraft, read each request with one read of up to 1460
+				// bytes, and close the connection when that read does not hold
+				// exactly one packet.
+				$data = fread($conn, 1460);
+				if ($data === false || strlen($data) < 4) break;
 
-				$size = unpack('Vsize', $sizeData)['size'];
-				$data = fread($conn, $size);
+				$size = unpack('Vsize', $data)['size'];
 
-				if (strlen($data) < $size) break;
+				if ($size !== strlen($data) - 4) {
+					echo "Read of " . strlen($data) . " bytes does not hold exactly one packet, closing connection\n";
+					break;
+				}
 
-				$req = unpack('V1id/V1type/a*body', $data);
+				$req = unpack('V1id/V1type/a*body', substr($data, 4));
 
 				if (!is_array($req)) {
 					throw new \Exception("Failed to unpack packet");

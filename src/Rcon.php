@@ -108,9 +108,11 @@ class Rcon
 		$commandId = ++$this->packetId;
 		$this->writePacket($commandId, self::PACKET_TYPE_EXEC_CMD, $command);
 
-		// Send dummy packet to mark end
+		// A dummy packet marks the end of the response. Minecraft reads one
+		// packet per socket read and closes the connection when a read holds
+		// two, so the dummy goes out once the server has read the command.
 		$dummyId = ++$this->packetId;
-		$this->writePacket($dummyId, self::PACKET_TYPE_EXEC_CMD, "");
+		$dummySent = false;
 
 		// Read responses
 		$response = "";
@@ -124,6 +126,11 @@ class Rcon
 			}
 
 			$packet = $this->readPacket();
+
+			if (!$dummySent) {
+				$this->writePacket($dummyId, self::PACKET_TYPE_EXEC_CMD, "");
+				$dummySent = true;
+			}
 
 			if ($packet["id"] === $dummyId) {
 				break;

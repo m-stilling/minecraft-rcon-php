@@ -35,6 +35,22 @@ test("multi packet response", function () {
 	$rcon->disconnect();
 });
 
+test("sends many commands in a row", function () {
+	$rcon = new Rcon(
+		"127.0.0.1",
+		25575,
+		"1234",
+		1,
+	);
+	$rcon->connect();
+
+	for ($i = 0; $i < 50; $i++) {
+		expect($rcon->sendCommand("echo $i"))->toEqual((string) $i);
+	}
+
+	$rcon->disconnect();
+});
+
 test("allows disconnecting and reconnecting", function () {
 	$rcon = new Rcon(
 		"127.0.0.1",
